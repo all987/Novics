@@ -429,12 +429,311 @@
             title: 'Bangku Nomor Tiga',
             date: '20 Des 2026',
             content: [
-                            'Hujan turun tanpa tergesa malam itu, mengetuk atap seng stasiun dengan irama yang sudah terlalu akrab di telinga Raka. Lampu peron menyala kuning redup, memantul tipis di genangan.',
+                                          'Hujan turun tanpa tergesa malam itu, mengetuk atap seng stasiun dengan irama yang sudah terlalu akrab di telinga Raka. Lampu peron menyala kuning pucat, memantul tipis di genangan.',
             ],
           },
         ],
-      ];
-    </script>
-  </body>
-</html>
+      },
+      {
+        id: 'cerita-kedua',
+        title: 'Cerita Kedua',
+        author: 'Anonim',
+        status: 'DRAFT',
+        genre: 'DRAMA',
+        year: '2026',
+        coverTheme: {
+          from: '#1e293b',
+          via: '#334155',
+          to: '#0f172a',
+          accent: '#5ce1e6',
+          label: 'CATATAN',
+        },
+        synopsis: 'Draft cerita kedua untuk arsip pribadi.',
+        chapters: [
+          {
+            number: 1,
+            title: 'Awal',
+            date: '29 Des 2026',
+            content: ['Paragraf pembuka cerita kedua.'],
+          },
+        ],
+      },
+      {
+        id: 'cerita-ketiga',
+        title: 'Cerita Ketiga',
+        author: 'Anonim',
+        status: 'DRAFT',
+        genre: 'SLICE OF LIFE',
+        year: '2026',
+        coverTheme: {
+          from: '#111827',
+          via: '#1f2937',
+          to: '#030712',
+          accent: '#5ce1e6',
+          label: 'ARSIP',
+        },
+        synopsis: 'Draft cerita ketiga untuk arsip pribadi.',
+        chapters: [
+          {
+            number: 1,
+            title: 'Awal',
+            date: '29 Des 2026',
+            content: ['Paragraf pembuka cerita ketiga.'],
+          },
+        ],
+      },
+    ];
 
+    let currentStoryId = null;
+    let currentChapterIndex = 0;
+    let chapterSortDesc = true;
+    let globalSearchQuery = '';
+    let readerFontSize = 18;
+
+    function createCoverSVG(theme, title) {
+      const safeTitle = String(title || '').replace(/[<&>]/g, '');
+      return `
+        <svg viewBox="0 0 200 300" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bg-${theme.label}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${theme.from}" />
+              <stop offset="55%" stop-color="${theme.via}" />
+              <stop offset="100%" stop-color="${theme.to}" />
+            </linearGradient>
+          </defs>
+          <rect width="200" height="300" fill="url(#bg-${theme.label})" />
+          <circle cx="165" cy="52" r="36" fill="${theme.accent}" opacity="0.14" />
+          <rect x="18" y="18" width="164" height="264" rx="10" fill="none" stroke="${theme.accent}" stroke-opacity="0.35" />
+          <text x="28" y="48" fill="${theme.accent}" font-size="11" font-family="Inter, sans-serif" letter-spacing="2">${theme.label}</text>
+          <foreignObject x="28" y="135" width="144" height="125">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="color:#f8fafc;font-family:Inter,sans-serif;font-weight:700;font-size:18px;line-height:1.25;">${safeTitle}</div>
+          </foreignObject>
+        </svg>
+      `;
+    }
+
+    function updateHeaderState(view) {
+      const backBtn = document.getElementById('btn-home-back');
+      backBtn.classList.toggle('hidden', view === 'home');
+    }
+
+    function setActiveSection(activeId) {
+      ['view-home', 'view-detail', 'view-reader'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== activeId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showHomeView() {
+      currentStoryId = null;
+      updateHeaderState('home');
+      setActiveSection('view-home');
+      renderStoriesGrid();
+    }
+
+    function toggleGlobalSearch() {
+      const bar = document.getElementById('global-search-bar');
+      const input = document.getElementById('global-search-input');
+      const isHidden = bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        setTimeout(() => input.focus(), 50);
+      } else {
+        input.value = '';
+        globalSearchQuery = '';
+        renderStoriesGrid();
+      }
+    }
+
+    function handleGlobalSearch(value) {
+      globalSearchQuery = value.trim().toLowerCase();
+      if (document.getElementById('view-home').classList.contains('hidden')) {
+        showHomeView();
+      } else {
+        renderStoriesGrid();
+      }
+    }
+
+    function renderStoriesGrid() {
+      const grid = document.getElementById('stories-grid');
+      const empty = document.getElementById('home-empty-state');
+      const badge = document.getElementById('story-count-badge');
+
+      const filtered = stories.filter((s) => {
+        if (!globalSearchQuery) return true;
+        return (
+          s.title.toLowerCase().includes(globalSearchQuery) ||
+          s.genre.toLowerCase().includes(globalSearchQuery) ||
+          s.author.toLowerCase().includes(globalSearchQuery)
+        );
+      });
+
+      badge.textContent = `${stories.length} Cerita`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered
+        .map(
+          (story) => `
+          <button
+            onclick="showDetailView('${story.id}')"
+            class="group text-left bg-slateDark-900 border border-slateDark-800 hover:border-accent/60 rounded-2xl overflow-hidden transition-all flex flex-col"
+          >
+            <div class="aspect-[2/3] w-full bg-slateDark-850 overflow-hidden">
+              ${createCoverSVG(story.coverTheme, story.title)}
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 text-[11px] text-accent font-medium mb-1">
+                  <span>${story.genre}</span>
+                  <span class="text-slate-400">${story.status}</span>
+                </div>
+                <h2 class="font-semibold text-sm text-white group-hover:text-accent transition-colors line-clamp-2">
+                  ${story.title}
+                </h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">${story.chapters.length} Chapter</p>
+            </div>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function showDetailView(storyId) {
+      const story = stories.find((s) => s.id === storyId);
+      if (!story) return;
+
+      currentStoryId = story.id;
+      document.getElementById('chapter-search-input').value = '';
+
+      document.getElementById('detail-breadcrumb-title').textContent = story.title;
+      document.getElementById('detail-cover').innerHTML = createCoverSVG(story.coverTheme, story.title);
+      document.getElementById('detail-title').textContent = story.title;
+      document.getElementById('detail-author').textContent = story.author;
+      document.getElementById('detail-synopsis').textContent = story.synopsis;
+      document.getElementById('detail-total-chapters').textContent = story.chapters.length;
+
+      const latest = story.chapters[story.chapters.length - 1];
+      document.getElementById('detail-latest-update').textContent = latest ? latest.date : story.year;
+
+      document.getElementById('detail-badges').innerHTML = `
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-accent/15 text-accent border border-accent/30">${story.status}</span>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slateDark-850 text-slate-300 border border-slateDark-700">${story.genre}</span>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slateDark-850 text-slate-400 border border-slateDark-800">${story.year}</span>
+      `;
+
+      renderChapterList();
+      updateHeaderState('detail');
+      setActiveSection('view-detail');
+    }
+
+    function toggleChapterSort() {
+      chapterSortDesc = !chapterSortDesc;
+      document.getElementById('sort-label').textContent = chapterSortDesc ? 'Terbaru' : 'Terlama';
+      document.getElementById('sort-icon').classList.toggle('rotate-180', !chapterSortDesc);
+      renderChapterList();
+    }
+
+    function renderChapterList() {
+      const story = stories.find((s) => s.id === currentStoryId);
+      if (!story) return;
+
+      const query = document.getElementById('chapter-search-input').value.trim().toLowerCase();
+      const listEl = document.getElementById('chapters-list');
+      const emptyEl = document.getElementById('chapters-empty-state');
+
+      const indexed = story.chapters.map((ch, idx) => ({ ch, idx }));
+      const filtered = indexed.filter(({ ch }) => {
+        if (!query) return true;
+        return (
+          ch.title.toLowerCase().includes(query) ||
+          String(ch.number).includes(query)
+        );
+      });
+
+      if (chapterSortDesc) filtered.reverse();
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = filtered
+        .map(
+          ({ ch, idx }) => `
+          <button
+            onclick="openReader('${story.id}', ${idx})"
+            class="w-full text-left bg-slateDark-900 hover:bg-slateDark-850 border border-slateDark-800 hover:border-accent/50 rounded-xl px-4 py-3.5 flex items-center justify-between gap-4 transition-colors"
+          >
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-accent">Chapter ${ch.number}</p>
+              <p class="text-sm font-medium text-white truncate">${ch.title}</p>
+            </div>
+            <span class="text-xs text-slate-400 shrink-0">${ch.date}</span>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function startReadingFirstChapter() {
+      if (!currentStoryId) return;
+      openReader(currentStoryId, 0);
+    }
+
+    function openReader(storyId, chapterIdx) {
+      const story = stories.find((s) => s.id === storyId);
+      if (!story || !story.chapters[chapterIdx]) return;
+
+      currentStoryId = story.id;
+      currentChapterIndex = chapterIdx;
+      const chapter = story.chapters[chapterIdx];
+
+      document.getElementById('reader-story-title').textContent = story.title;
+      document.getElementById('reader-chapter-number').textContent = `Chapter ${chapter.number}`;
+      document.getElementById('reader-chapter-title').textContent = chapter.title;
+      document.getElementById('reader-chapter-date').textContent = chapter.date;
+
+      const contentEl = document.getElementById('reader-content');
+      contentEl.innerHTML = chapter.content.map((p) => `<p>${p}</p>`).join('');
+      applyReaderFontSize();
+
+      document.getElementById('btn-prev-chapter').disabled = chapterIdx <= 0;
+      document.getElementById('btn-next-chapter').disabled = chapterIdx >= story.chapters.length - 1;
+
+      updateHeaderState('reader');
+      setActiveSection('view-reader');
+    }
+
+    function navigateChapter(delta) {
+      openReader(currentStoryId, currentChapterIndex + delta);
+    }
+
+    function backToDetailFromReader() {
+      if (currentStoryId) showDetailView(currentStoryId);
+      else showHomeView();
+    }
+
+    function changeFontSize(delta) {
+      readerFontSize = Math.min(26, Math.max(14, readerFontSize + delta));
+      applyReaderFontSize();
+    }
+
+    function applyReaderFontSize() {
+      document.getElementById('reader-content').style.fontSize = `${readerFontSize}px`;
+      document.getElementById('font-size-indicator').textContent = `${readerFontSize}px`;
+    }
+
+    // Inisialisasi awal
+    renderStoriesGrid();
+  </script>
+</body>
+</html>
