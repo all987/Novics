@@ -1,0 +1,433 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arsip Cerita</title>
+  <!-- Memuat Tailwind CSS melalui CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat Google Fonts: Inter untuk UI & Lora untuk pengalaman baca cerita yang nyaman -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            slateDark: {
+              950: '#0f1419',
+              900: '#161c24',
+              850: '#1d2530',
+              800: '#242f3d',
+              700: '#324154',
+            },
+            accent: {
+              DEFAULT: '#5ce1e6',
+              hover: '#3fd4da',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Gaya scrollbar minimalis agar serasi dengan tema gelap */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1419;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242f3d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #324154;
+    }
+    /* Animasi transisi halus antar halaman */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slateDark-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-accent/30 selection:text-white">
+  <!-- =========================================================
+       HEADER MINIMALIS (Tetap di atas saat menggulir)
+       ========================================================= -->
+  <header class="sticky top-0 z-40 bg-slateDark-900/95 backdrop-blur-md border-b border-slateDark-800">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Kiri: Tombol Kembali & Nama Arsip -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="btn-home-back"
+          onclick="showHomeView()"
+          class="hidden p-2 -ml-2 rounded-lg text-slate-300 hover:text-white hover:bg-slateDark-800 transition-colors"
+          aria-label="Kembali ke beranda"
+          title="Kembali ke beranda"
+        >
+          <!-- Ikon panah kiri -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <button
+          onclick="showHomeView()"
+          class="flex items-center gap-2.5 group focus:outline-none text-left"
+          aria-label="Beranda Arsip Cerita"
+        >
+          <!-- Ikon logo buku minimalis -->
+          <div class="w-9 h-9 rounded-xl bg-slateDark-850 border border-slateDark-700 flex items-center justify-center group-hover:border-accent/60 transition-colors">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <span class="font-bold text-lg tracking-tight text-white group-hover:text-accent transition-colors truncate">
+            Arsip Cerita
+          </span>
+        </button>
+      </div>
+
+      <!-- Kanan: Ikon Pencarian -->
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-toggle-search"
+          onclick="toggleGlobalSearch()"
+          class="p-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slateDark-800 transition-colors"
+          aria-label="Cari cerita"
+          title="Cari cerita"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bar Pencarian Global (Muncul saat ikon kaca pembesar diklik) -->
+    <div id="global-search-bar" class="hidden border-t border-slateDark-800 bg-slateDark-900">
+      <div class="max-w-5xl mx-auto px-4 py-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="global-search-input"
+            type="text"
+            placeholder="Cari judul cerita atau genre..."
+            oninput="handleGlobalSearch(this.value)"
+            class="w-full bg-slateDark-850 text-slate-100 placeholder-slate-400 text-sm rounded-xl pl-10 pr-4 py-2.5 border border-slateDark-700 focus:outline-none focus:border-accent/70 transition-colors"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       KONTEN UTAMA
+       ========================================================= -->
+  <main class="max-w-5xl mx-auto px-4 py-6 pb-16">
+    <!-- 1. HALAMAN BERANDA (GRID SAMPUL) -->
+    <section id="view-home" class="fade-in">
+      <div class="flex items-end justify-between gap-4 mb-5">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Koleksi Cerita</h1>
+          <p class="text-sm text-slate-400 mt-1">Catatan fiksi pribadi — tanpa iklan, tanpa login.</p>
+        </div>
+        <span id="story-count-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slateDark-850 border border-slateDark-800 text-slate-300 whitespace-nowrap">
+          3 Cerita
+        </span>
+      </div>
+
+      <!-- Grid Kartu Sampul: 2 kolom di mobile, 3 di tablet, 4 di desktop -->
+      <div id="stories-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Kartu akan dirender otomatis oleh JavaScript -->
+      </div>
+
+      <!-- State kosong saat pencarian tidak menemukan hasil -->
+      <div id="home-empty-state" class="hidden text-center py-16 px-4 bg-slateDark-900 rounded-2xl border border-slateDark-800 mt-4">
+        <p class="text-slate-300 font-medium">Tidak ada cerita yang cocok.</p>
+        <p class="text-sm text-slate-500 mt-1">Coba kata kunci lain atau hapus pencarian.</p>
+      </div>
+    </section>
+
+    <!-- 2. HALAMAN DETAIL CERITA + DAFTAR CHAPTER -->
+    <section id="view-detail" class="hidden fade-in">
+      <!-- Breadcrumb ringan -->
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-400 mb-4 uppercase tracking-wider">
+        <button onclick="showHomeView()" class="hover:text-accent transition-colors">Beranda</button>
+        <span>/</span>
+        <span id="detail-breadcrumb-title" class="text-slate-200 truncate">Judul Cerita</span>
+      </div>
+
+      <!-- Layout Atas: Sampul di Kiri, Info di Kanan -->
+      <div class="bg-slateDark-900 border border-slateDark-800 rounded-2xl p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row gap-5 sm:gap-6">
+          <!-- Sampul (Rasio 2:3) -->
+          <div class="w-36 sm:w-48 shrink-0 mx-auto sm:mx-0">
+            <div id="detail-cover" class="aspect-[2/3] w-full rounded-xl overflow-hidden shadow-lg border border-slateDark-700/70">
+              <!-- SVG Cover dirender via JS -->
+            </div>
+          </div>
+
+          <!-- Info Kanan -->
+          <div class="flex-1 flex flex-col justify-between min-w-0">
+            <div>
+              <!-- Badges Status / Genre / Tahun -->
+              <div id="detail-badges" class="flex flex-wrap items-center gap-2 mb-3">
+                <!-- Dirender via JS -->
+              </div>
+
+              <!-- Judul Cerita -->
+              <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-white leading-tight">
+                Judul Cerita
+              </h1>
+
+              <!-- Nama Penulis -->
+              <p class="text-sm text-slate-400 mt-2">
+                Ditulis oleh <span id="detail-author" class="text-slate-200 font-medium">Penulis</span>
+              </p>
+
+              <!-- Statistik ringan -->
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 pt-4 border-t border-slateDark-800 text-xs text-slate-400">
+                <div>
+                  <span class="block text-base font-bold text-white" id="detail-total-chapters">0</span>
+                  <span>Total Chapter</span>
+                </div>
+                <div>
+                  <span class="block text-base font-bold text-accent" id="detail-latest-update">-</span>
+                  <span>Pembaruan Terakhir</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tombol Utama Besar: Mulai Baca -->
+            <div class="mt-6">
+              <button
+                id="btn-start-reading"
+                onclick="startReadingFirstChapter()"
+                class="w-full sm:w-auto sm:min-w-[220px] inline-flex items-center justify-center gap-2.5 bg-accent hover:bg-accent-hover text-slateDark-950 font-semibold px-6 py-3.5 rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-accent/10"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <span>Mulai Baca</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sinopsis -->
+        <div class="mt-6 pt-5 border-t border-slateDark-800">
+          <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider mb-2">Sinopsis</h2>
+          <p id="detail-synopsis" class="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
+            Sinopsis cerita...
+          </p>
+        </div>
+      </div>
+
+      <!-- Bagian Daftar Chapter -->
+      <div class="mt-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h2 class="text-lg font-bold text-white">Daftar Chapter</h2>
+
+          <div class="flex items-center gap-2">
+            <!-- Input Pencarian Chapter -->
+            <div class="relative flex-1 sm:w-64">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+              <input
+                id="chapter-search-input"
+                type="text"
+                placeholder="Cari chapter..."
+                oninput="renderChapterList()"
+                class="w-full bg-slateDark-900 text-slate-100 placeholder-slate-400 text-sm rounded-xl pl-9 pr-3 py-2 border border-slateDark-800 focus:outline-none focus:border-accent/60 transition-colors"
+              />
+            </div>
+
+            <!-- Toggle Urutan Terbaru / Terlama -->
+            <button
+              id="btn-sort-chapters"
+              onclick="toggleChapterSort()"
+              class="inline-flex items-center gap-1.5 bg-slateDark-900 hover:bg-slateDark-850 border border-slateDark-800 text-slate-200 text-sm font-medium px-3.5 py-2 rounded-xl transition-colors whitespace-nowrap"
+              title="Ubah urutan chapter"
+            >
+              <svg id="sort-icon" class="w-4 h-4 text-accent transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+              <span id="sort-label">Terbaru</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daftar Kartu Chapter Vertikal -->
+        <div id="chapters-list" class="flex flex-col gap-2.5">
+          <!-- Dirender via JS -->
+        </div>
+
+        <div id="chapters-empty-state" class="hidden text-center py-10 bg-slateDark-900 rounded-xl border border-slateDark-800">
+          <p class="text-sm text-slate-400">Chapter yang dicari tidak ditemukan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HALAMAN READER (BACA TEKS) -->
+    <section id="view-reader" class="hidden fade-in">
+      <!-- Bar Atas Reader: Kembali ke Daftar & Pengaturan Font -->
+      <div class="max-w-[68ch] mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 bg-slateDark-900 border border-slateDark-800 rounded-2xl p-3 sm:px-4">
+        <button
+          onclick="backToDetailFromReader()"
+          class="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="truncate max-w-[160px] sm:max-w-[260px]" id="reader-story-title">Kembali</span>
+        </button>
+
+        <!-- Pengaturan Ukuran Font (A- / A+) -->
+        <div class="flex items-center gap-1.5 bg-slateDark-850 border border-slateDark-700/70 rounded-xl p-1">
+          <button
+            onclick="changeFontSize(-2)"
+            class="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slateDark-800 rounded-lg transition-colors"
+            aria-label="Perkecil ukuran huruf"
+            title="Perkecil huruf"
+          >
+            A-
+          </button>
+          <span id="font-size-indicator" class="text-xs text-slate-400 w-9 text-center font-mono">18px</span>
+          <button
+            onclick="changeFontSize(2)"
+            class="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slateDark-800 rounded-lg transition-colors"
+            aria-label="Perbesar ukuran huruf"
+            title="Perbesar huruf"
+          >
+            A+
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Baca Teks Optimal -->
+      <article class="max-w-[68ch] mx-auto bg-slateDark-900/60 border border-slateDark-800/80 rounded-2xl px-5 py-8 sm:px-10 sm:py-12">
+        <header class="mb-8 pb-6 border-b border-slateDark-800 text-center">
+          <p id="reader-chapter-number" class="text-xs font-semibold uppercase tracking-widest text-accent mb-2">
+            Chapter 1
+          </p>
+          <h1 id="reader-chapter-title" class="text-2xl sm:text-3xl font-bold text-white leading-snug">
+            Judul Chapter
+          </h1>
+          <p id="reader-chapter-date" class="text-xs text-slate-400 mt-3">
+            Tanggal rilis
+          </p>
+        </header>
+
+        <!-- Isi Cerita -->
+        <div
+          id="reader-content"
+          class="font-serif text-slate-200 space-y-6"
+          style="font-size: 18px; line-height: 1.8;"
+        >
+          <!-- Paragraf dirender via JS -->
+        </div>
+      </article>
+
+      <!-- Navigasi Bawah Reader -->
+      <nav class="max-w-[68ch] mx-auto mt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
+        <button
+          id="btn-prev-chapter"
+          onclick="navigateChapter(-1)"
+          class="inline-flex items-center justify-center gap-1.5 bg-slateDark-900 hover:bg-slateDark-850 disabled:opacity-40 disabled:cursor-not-allowed border border-slateDark-800 text-slate-200 text-xs sm:text-sm font-medium py-3 px-2 rounded-xl transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="truncate">Chapter Sebelumnya</span>
+        </button>
+
+        <button
+          onclick="backToDetailFromReader()"
+          class="inline-flex items-center justify-center gap-1.5 bg-slateDark-900 hover:bg-slateDark-850 border border-slateDark-800 text-slate-200 text-xs sm:text-sm font-medium py-3 px-2 rounded-xl transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span class="truncate">Daftar Chapter</span>
+        </button>
+
+        <button
+          id="btn-next-chapter"
+          onclick="navigateChapter(1)"
+          class="inline-flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed disabled:bg-slateDark-900 disabled:text-slate-400 disabled:border disabled:border-slateDark-800 text-slateDark-950 text-xs sm:text-sm font-semibold py-3 px-2 rounded-xl transition-colors"
+        >
+          <span class="truncate">Chapter Selanjutnya</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </nav>
+    </section>
+  </main>
+
+  <!-- Footer Sederhana -->
+  <footer class="border-t border-slateDark-800/80 py-6 text-center text-xs text-slate-500">
+    Arsip Cerita &bull; Ruang baca pribadi tanpa iklan.
+  </footer>
+
+  <!-- =========================================================
+       DATA CERITA (MUDAH DIEDIT) & LOGIKA APLIKASI
+       ========================================================= -->
+  <script>
+    /**
+     * =========================================================
+     * DATA CERITA — Kamu cukup mengedit array `stories` di bawah ini
+     * untuk menambah cerita baru, mengganti judul, sinopsis, atau isi chapter.
+     * =========================================================
+     */
+    const stories = [
+      {
+        id: 'stasiun-terakhir',
+        title: 'Hujan di Stasiun Terakhir',
+        author: 'Nadia P.',
+        status: 'ONGOING',
+        genre: 'ANGST',
+        year: '2026',
+        // Palet gradient untuk sampul SVG agar tetap estetik & tidak pernah rusak
+        coverTheme: {
+          from: '#1b2838',
+          via: '#2c3e50',
+          to: '#0f172a',
+          accent: '#5ce1e6',
+          label: 'STASIUN',
+        },
+        synopsis:
+          'Setiap malam Jumat, Raka tetap duduk di bangku nomor tiga peron utara—menunggu kereta terakhir yang tidak lagi berhenti di sana. Di antara suara hujan dan lampu neon yang berkedip, ia mencoba berdamai dengan satu perpisahan yang tidak sempat diucapkan.',
+        chapters: [
+          {
+            number: 1,
+            title: 'Bangku Nomor Tiga',
+            date: '20 Des 2026',
+            content: [
+              'Hujan turun tanpa tergesa malam itu, mengetuk atap seng stasiun dengan irama yang sudah terlalu akrab di telinga Raka. Lampu peron menyala kuning
